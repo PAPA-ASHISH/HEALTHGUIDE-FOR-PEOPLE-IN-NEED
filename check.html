@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthGuide — Symptom Checker</title>
+  <meta name="description" content="Select your symptoms and answer follow-up questions for urgency guidance.">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/theme.js"></script>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="container">
+      <a href="/" class="nav-logo">
+        <span class="icon">🩺</span> HealthGuide
+      </a>
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <button type="button" class="theme-toggle-btn" id="theme-toggle">🌙 Dark</button>
+        <span class="nav-disclaimer">General guidance only — not a diagnosis</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container" style="padding-bottom:3rem;">
+
+    <!-- Step Indicator -->
+    <div class="steps" id="step-indicator">
+      <div class="step-dot active" id="dot-1"></div>
+      <div class="step-dot" id="dot-2"></div>
+      <div class="step-dot" id="dot-3"></div>
+      <div class="step-dot" id="dot-4"></div>
+      <span class="step-label" id="step-label">Select Symptoms</span>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- STEP 1: Symptom Selection                               -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="step-1" class="fade-in">
+      <div class="card">
+        <h2 class="card-title">What symptoms are you experiencing?</h2>
+
+        <!-- Search -->
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="symptom-search" placeholder="Search symptoms..." autocomplete="off">
+          <button type="button" class="mic-btn" id="search-mic-btn" title="Voice input">🎙️</button>
+        </div>
+        <div class="listening-indicator" id="search-listening">
+          <span class="listening-dot"></span> Listening... Speak your symptom
+        </div>
+
+        <!-- Symptom categories -->
+        <div id="symptom-list">
+          {% for category, symptoms in symptom_categories.items() %}
+          <div class="symptom-category" data-category="{{ category }}">
+            <div class="category-label">{{ category }}</div>
+            <div class="symptom-grid">
+              {% for s in symptoms %}
+              <button type="button" class="symptom-chip" data-id="{{ s.id }}" data-label="{{ s.label }}">
+                {{ s.label }}
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Custom symptom -->
+        <div class="category-label" style="margin-top:1.25rem;">Add a custom symptom</div>
+        <div class="custom-input">
+          <div class="custom-input-wrap">
+            <input type="text" id="custom-symptom" placeholder="e.g., Ear pain">
+            <button type="button" class="mic-btn" id="custom-mic-btn" title="Voice input">🎙️</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="add-custom-btn">+ Add</button>
+        </div>
+        <div class="listening-indicator" id="custom-listening">
+          <span class="listening-dot"></span> Listening... Speak your symptom
+        </div>
+
+        <!-- Selected tags -->
+        <div id="selected-container" style="display:none; margin-top:1.25rem;">
+          <div class="category-label">Selected Symptoms</div>
+          <div class="selected-symptoms" id="selected-tags"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="to-step-2" disabled>
+        Continue →
+      </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- STEP 2: Basic Information                               -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="step-2" style="display:none;">
+      <div class="card fade-in">
+        <h2 class="card-title">Tell us a little more</h2>
+
+        <!-- Age group -->
+        <div class="form-group">
+          <label class="form-label">Age Group</label>
+          <div class="option-pills" id="age-pills">
+            <button type="button" class="option-pill" data-value="child">Child (0–17)</button>
+            <button type="button" class="option-pill selected" data-value="adult">Adult (18–64)</button>
+            <button type="button" class="option-pill" data-value="senior">Senior (65+)</button>
+          </div>
+        </div>
+
+        <!-- Duration -->
+        <div class="form-group">
+          <label class="form-label">How long have symptoms been present?</label>
+          <div class="option-pills" id="duration-pills">
+            <button type="button" class="option-pill" data-value="hours">Hours</button>
+            <button type="button" class="option-pill selected" data-value="1-2 days">1–2 days</button>
+            <button type="button" class="option-pill" data-value="3-7 days">3–7 days</button>
+            <button type="button" class="option-pill" data-value=">7 days">&gt;7 days</button>
+          </div>
+        </div>
+
+        <!-- Severity -->
+        <div class="form-group">
+          <label class="form-label">How severe are the symptoms?</label>
+          <div class="severity-value" id="severity-display">5</div>
+          <input type="range" class="severity-slider" id="severity-slider"
+                 min="1" max="10" value="5">
+          <div class="severity-labels">
+            <span>Mild</span>
+            <span>Moderate</span>
+            <span>Severe</span>
+          </div>
+        </div>
+
+        <!-- Trend -->
+        <div class="form-group">
+          <label class="form-label">Are symptoms…</label>
+          <div class="option-pills" id="trend-pills">
+            <button type="button" class="option-pill" data-value="improving">Getting better</button>
+            <button type="button" class="option-pill selected" data-value="same">Staying the same</button>
+            <button type="button" class="option-pill" data-value="worsening">Getting worse</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.75rem;">
+        <button class="btn btn-ghost" style="flex:1;" onclick="goToStep(1)">← Back</button>
+        <button class="btn btn-primary" style="flex:2;" id="to-step-3">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- STEP 3: Follow-up Questions                             -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="step-3" style="display:none;">
+      <div class="card question-card slide-in" id="question-container">
+        <div class="tts-bar">
+          <label class="tts-toggle-label">
+            <input type="checkbox" id="auto-speak-toggle"> 🔊 Auto-read questions
+          </label>
+          <button type="button" class="speaker-btn" id="q-speak-btn" title="Read question aloud">
+            🔊 Listen
+          </button>
+        </div>
+        <div class="question-context" id="q-context"></div>
+        <div class="question-text" id="q-text"></div>
+        <div class="question-buttons">
+          <button type="button" class="answer-btn answer-yes" id="btn-yes">Yes</button>
+          <button type="button" class="answer-btn answer-no" id="btn-no">No</button>
+        </div>
+        <div class="question-progress" id="q-progress"></div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="q-progress-fill"></div>
+        </div>
+      </div>
+      <!-- Shown when there are no follow-ups -->
+      <div id="no-questions" style="display:none;">
+        <div class="card fade-in" style="text-align:center;padding:2.5rem;">
+          <span style="font-size:2.5rem;display:block;margin-bottom:0.75rem;">✓</span>
+          <h2 class="card-title">No additional questions needed</h2>
+          <p style="color:var(--text-secondary);margin-bottom:1.5rem;">
+            Based on your selected symptoms, we can proceed to your results.
+          </p>
+          <button class="btn btn-primary" onclick="submitTriage()">View Results →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- STEP 4: Results                                         -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="step-4" style="display:none;">
+      <div class="card result-card fade-in" id="result-container"></div>
+
+      <div class="disclaimer">
+        ⚕️ This tool provides general health information and symptom urgency guidance.
+        It does <strong>not</strong> diagnose medical conditions or replace a qualified healthcare professional.
+      </div>
+
+      <!-- Summary section (initially hidden) -->
+      <div id="summary-section" style="display:none;">
+        <div class="card fade-in">
+          <h2 class="card-title">📄 Doctor Visit Summary</h2>
+          <div class="summary-box" id="summary-text"></div>
+          <div class="summary-actions">
+            <button class="btn btn-sm btn-secondary" onclick="copySummary()">📋 Copy</button>
+            <button class="btn btn-sm btn-secondary" onclick="downloadSummary()">📥 Download</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.75rem; margin-top:0.5rem;">
+        <button class="btn btn-ghost btn-block" onclick="window.location.href='/'">← Start Over</button>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Toast (for copy confirmation) -->
+  <div id="toast" class="toast" style="display:none;"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   HealthGuide — Frontend Logic
+   Pure vanilla JS, no frameworks. Drives the multi-step flow.
+   ═══════════════════════════════════════════════════════════════════ */
+
+// ─── State ───────────────────────────────────────────────────────────
+const state = {
+  symptoms:       [],       // [{id, label, custom}]
+  customSymptoms: [],       // [string]
+  ageGroup:       'adult',
+  duration:       '1-2 days',
+  severity:       5,
+  trend:          'same',
+  answers:        {},       // { question_id: bool }
+  followups:      [],       // fetched from backend
+  currentQ:       0,        // current question index
+  triageResult:   null,
+};
+
+// ─── DOM refs ────────────────────────────────────────────────────────
+const steps        = [null, document.getElementById('step-1'),
+                            document.getElementById('step-2'),
+                            document.getElementById('step-3'),
+                            document.getElementById('step-4')];
+const stepLabel    = document.getElementById('step-label');
+const toStep2      = document.getElementById('to-step-2');
+const toStep3      = document.getElementById('to-step-3');
+const selectedTags = document.getElementById('selected-tags');
+const selectedCont = document.getElementById('selected-container');
+
+const stepLabels = ['', 'Select Symptoms', 'Basic Information', 'Follow-up Questions', 'Results'];
+
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+
+function goToStep(n) {
+  // Hide all
+  for (let i = 1; i <= 4; i++) {
+    steps[i].style.display = 'none';
+  }
+  // Show target
+  steps[n].style.display = 'block';
+  // Update dots
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById('dot-' + i);
+    dot.className = 'step-dot';
+    if (i < n) dot.classList.add('done');
+    if (i === n) dot.classList.add('active');
+  }
+  stepLabel.textContent = stepLabels[n];
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP 1: Symptom Selection
+// ═══════════════════════════════════════════════════════════════════
+
+// Click on symptom chip → toggle
+document.querySelectorAll('.symptom-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const id = chip.dataset.id;
+    const label = chip.dataset.label;
+    const idx = state.symptoms.findIndex(s => s.id === id);
+    if (idx > -1) {
+      state.symptoms.splice(idx, 1);
+      chip.classList.remove('selected');
+    } else {
+      state.symptoms.push({ id, label, custom: false });
+      chip.classList.add('selected');
+    }
+    renderSelectedTags();
+    updateContinueBtn();
+  });
+});
+
+// Search filter
+document.getElementById('symptom-search').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('.symptom-chip').forEach(chip => {
+    const match = chip.dataset.label.toLowerCase().includes(q);
+    chip.style.display = match ? '' : 'none';
+  });
+  // Show/hide category labels
+  document.querySelectorAll('.symptom-category').forEach(cat => {
+    const visible = [...cat.querySelectorAll('.symptom-chip')].some(c => c.style.display !== 'none');
+    cat.style.display = visible ? '' : 'none';
+  });
+});
+
+// Add custom symptom
+document.getElementById('add-custom-btn').addEventListener('click', addCustomSymptom);
+document.getElementById('custom-symptom').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); addCustomSymptom(); }
+});
+
+function addCustomSymptom() {
+  const input = document.getElementById('custom-symptom');
+  const val = input.value.trim();
+  if (!val) return;
+  const id = 'custom_' + val.toLowerCase().replace(/\s+/g, '_');
+  if (state.symptoms.find(s => s.id === id)) return;
+  state.symptoms.push({ id, label: val, custom: true });
+  state.customSymptoms.push(val);
+  input.value = '';
+  renderSelectedTags();
+  updateContinueBtn();
+}
+
+function removeSymptom(id) {
+  const idx = state.symptoms.findIndex(s => s.id === id);
+  if (idx > -1) {
+    const sym = state.symptoms[idx];
+    state.symptoms.splice(idx, 1);
+    if (sym.custom) {
+      state.customSymptoms = state.customSymptoms.filter(c => c !== sym.label);
+    }
+    // Deselect chip
+    const chip = document.querySelector(`.symptom-chip[data-id="${id}"]`);
+    if (chip) chip.classList.remove('selected');
+  }
+  renderSelectedTags();
+  updateContinueBtn();
+}
+
+function renderSelectedTags() {
+  if (state.symptoms.length === 0) {
+    selectedCont.style.display = 'none';
+    return;
+  }
+  selectedCont.style.display = 'block';
+  selectedTags.innerHTML = state.symptoms.map(s =>
+    `<span class="tag">
+       ${s.label}
+       <span class="remove" onclick="removeSymptom('${s.id}')">&times;</span>
+     </span>`
+  ).join('');
+}
+
+function updateContinueBtn() {
+  toStep2.disabled = state.symptoms.length === 0;
+}
+
+toStep2.addEventListener('click', () => goToStep(2));
+
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP 2: Basic Information
+// ═══════════════════════════════════════════════════════════════════
+
+// Option pill groups
+function initPillGroup(containerId, stateKey) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.option-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      container.querySelectorAll('.option-pill').forEach(p => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      state[stateKey] = pill.dataset.value;
+    });
+  });
+}
+initPillGroup('age-pills', 'ageGroup');
+initPillGroup('duration-pills', 'duration');
+initPillGroup('trend-pills', 'trend');
+
+// Severity slider
+const severitySlider = document.getElementById('severity-slider');
+const severityDisplay = document.getElementById('severity-display');
+severitySlider.addEventListener('input', () => {
+  state.severity = parseInt(severitySlider.value);
+  severityDisplay.textContent = severitySlider.value;
+});
+
+// Continue to step 3 — fetch follow-ups
+toStep3.addEventListener('click', async () => {
+  goToStep(3);
+  await loadFollowups();
+});
+
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP 3: Follow-up Questions
+// ═══════════════════════════════════════════════════════════════════
+
+async function loadFollowups() {
+  const symptomIds = state.symptoms.filter(s => !s.custom).map(s => s.id);
+
+  try {
+    const res = await fetch('/api/followups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symptoms: symptomIds }),
+    });
+    state.followups = await res.json();
+  } catch (err) {
+    state.followups = [];
+  }
+
+  state.currentQ = 0;
+  state.answers = {};
+
+  if (state.followups.length === 0) {
+    document.getElementById('question-container').style.display = 'none';
+    document.getElementById('no-questions').style.display = 'block';
+  } else {
+    document.getElementById('question-container').style.display = 'block';
+    document.getElementById('no-questions').style.display = 'none';
+    showQuestion();
+  }
+}
+
+// ─── Text-to-Speech (TTS) Dictation ─────────────────────────────────
+function speakText(text) {
+  if (!('speechSynthesis' in window)) {
+    showToast('Text-to-speech is not supported in this browser.');
+    return;
+  }
+
+  window.speechSynthesis.cancel(); // stop any ongoing speech
+
+  const speakBtn = document.getElementById('q-speak-btn');
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = 0.88;
+  utterance.pitch = 1.0;
+  utterance.lang = 'en-US';
+
+  utterance.onstart = () => {
+    if (speakBtn) {
+      speakBtn.classList.add('speaking');
+      speakBtn.innerHTML = '⏹️ Stop';
+    }
+  };
+
+  utterance.onend = utterance.onerror = () => {
+    if (speakBtn) {
+      speakBtn.classList.remove('speaking');
+      speakBtn.innerHTML = '🔊 Listen';
+    }
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function stopSpeech() {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+  const speakBtn = document.getElementById('q-speak-btn');
+  if (speakBtn) {
+    speakBtn.classList.remove('speaking');
+    speakBtn.innerHTML = '🔊 Listen';
+  }
+}
+
+function showQuestion() {
+  stopSpeech();
+  const q = state.followups[state.currentQ];
+  document.getElementById('q-context').textContent = 'About: ' + q.symptom_label;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-progress').textContent =
+    `Question ${state.currentQ + 1} of ${state.followups.length}`;
+  document.getElementById('q-progress-fill').style.width =
+    ((state.currentQ + 1) / state.followups.length * 100) + '%';
+
+  // Re-animate
+  const card = document.getElementById('question-container');
+  card.classList.remove('slide-in');
+  void card.offsetWidth; // trigger reflow
+  card.classList.add('slide-in');
+
+  // Auto-dictate if enabled
+  const autoToggle = document.getElementById('auto-speak-toggle');
+  if (autoToggle && autoToggle.checked) {
+    speakText(q.text);
+  }
+}
+
+function answerQuestion(value) {
+  stopSpeech();
+  const q = state.followups[state.currentQ];
+  state.answers[q.id] = value;
+  state.currentQ++;
+
+  if (state.currentQ >= state.followups.length) {
+    // All questions answered → run triage
+    submitTriage();
+  } else {
+    showQuestion();
+  }
+}
+
+document.getElementById('btn-yes').addEventListener('click', () => answerQuestion(true));
+document.getElementById('btn-no').addEventListener('click', () => answerQuestion(false));
+
+document.getElementById('q-speak-btn').addEventListener('click', () => {
+  if (window.speechSynthesis && window.speechSynthesis.speaking) {
+    stopSpeech();
+  } else {
+    const text = document.getElementById('q-text').textContent;
+    if (text) speakText(text);
+  }
+});
+
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP 4: Results
+// ═══════════════════════════════════════════════════════════════════
+
+async function submitTriage() {
+  goToStep(4);
+  const container = document.getElementById('result-container');
+  container.innerHTML = '<p style="text-align:center;color:var(--text-muted);" class="pulsing">Analyzing your symptoms…</p>';
+
+  const triageInput = {
+    symptoms:        state.symptoms.filter(s => !s.custom).map(s => s.id),
+    custom_symptoms: state.customSymptoms,
+    age_group:       state.ageGroup,
+    duration:        state.duration,
+    severity:        state.severity,
+    trend:           state.trend,
+    answers:         state.answers,
+  };
+
+  try {
+    const res = await fetch('/api/triage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(triageInput),
+    });
+    const result = await res.json();
+    state.triageResult = result;
+    state.triageInput = triageInput;
+    renderResults(result);
+  } catch (err) {
+    container.innerHTML = `<p style="color:var(--red);">Error running assessment: ${err.message}</p>`;
+  }
+}
+
+function renderResults(result) {
+  const container = document.getElementById('result-container');
+  const icons = { RED: '🏥', ORANGE: '🩺', GREEN: '🌿' };
+
+  let html = `<div class="urgency-${result.urgency} fade-in">`;
+
+  // 1. URGENCY LEVEL
+  html += `<span class="urgency-icon">${icons[result.urgency] || '⚕️'}</span>`;
+  html += `<span class="urgency-badge">${result.title}</span>`;
+  html += `<p class="result-message">${result.message}</p>`;
+
+  // 2. RED-FLAG WARNING
+  if (result.red_flags && result.red_flags.length > 0) {
+    html += `<div class="red-flags">
+      <h4>💡 Important Observations</h4>
+      <ul>${result.red_flags.map(f => `<li>${f}</li>`).join('')}</ul>
+    </div>`;
+  }
+
+  // 3. GENERAL SAFETY GUIDANCE
+  if (result.guidance_points && result.guidance_points.length > 0) {
+    html += `<ul class="guidance-list">
+      ${result.guidance_points.map(g => `<li>${g}</li>`).join('')}
+    </ul>`;
+  }
+
+  // Emergency hotline card for RED
+  if (result.urgency === 'RED') {
+    html += `<div class="emergency-card">
+      <h3>🏥 We Recommend Seeking Prompt Medical Care</h3>
+      <p>Please stay calm. For your safety and peace of mind, we gently suggest connecting with a medical helpline below:</p>
+      <div class="emergency-grid">
+        <a href="tel:108" class="emergency-btn">
+          <span class="number">108</span>
+          <span class="label">Disaster &amp; Medical Response</span>
+        </a>
+        <a href="tel:102" class="emergency-btn">
+          <span class="number">102</span>
+          <span class="label">Free Patient Transport</span>
+        </a>
+        <a href="tel:112" class="emergency-btn">
+          <span class="number">112</span>
+          <span class="label">National Emergency Helpline</span>
+        </a>
+        <a href="tel:104" class="emergency-btn">
+          <span class="number">104</span>
+          <span class="label">Health Advisory Service</span>
+        </a>
+      </div>
+    </div>`;
+  }
+
+  // 4, 5 & 6. POSSIBLE CONDITION CATEGORIES & DOCTOR DISCUSSION QUESTIONS
+  if (result.possible_conditions && result.possible_conditions.length > 0) {
+    html += `<div class="conditions-section">
+      <h3 class="conditions-section-title">🔍 Possible Overlapping Patterns</h3>
+      <p class="conditions-subtitle">
+        Based on your selected symptoms, some patterns overlap with the educational categories below.
+        <strong>This is an educational pattern check, not a medical diagnosis.</strong>
+      </p>`;
+
+    result.possible_conditions.forEach(cond => {
+      html += `<div class="condition-card">
+        <div class="condition-header">
+          <span class="condition-name">${cond.name}</span>
+          <span class="match-pill">${cond.match_level}</span>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.75rem;">
+          ${cond.description}
+        </p>
+
+        <div class="condition-detail-group">
+          <strong>Why this pattern may be relevant:</strong>
+          <span>${cond.why_relevant}</span>
+        </div>
+
+        <div class="condition-detail-group">
+          <strong>Overlapping Symptoms:</strong>
+          <span>${cond.matching_symptoms.join(', ')}</span>
+        </div>
+
+        <div class="condition-detail-group">
+          <strong>Important Differentiating Factors:</strong>
+          <span>${cond.differentiating_factors}</span>
+        </div>
+
+        <!-- Doctor Discussion Feature -->
+        <div class="doctor-questions-box">
+          <h5>💬 Questions to Discuss with a Healthcare Professional:</h5>
+          <ul>
+            ${cond.discussion_questions.map(q => `<li>"${q}"</li>`).join('')}
+          </ul>
+        </div>
+      </div>`;
+    });
+
+    html += `</div>`;
+  }
+
+  // Action Buttons
+  html += `<div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; margin-top:1.5rem;">
+    <button class="btn btn-sm btn-ghost" onclick="speakResults()">
+      🔊 Read Assessment Aloud
+    </button>
+    <button class="btn btn-sm btn-secondary" onclick="generateSummary()">
+      📄 Generate Doctor Visit Summary &amp; QR
+    </button>
+  </div>`;
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function speakResults() {
+  if (!state.triageResult) return;
+  const r = state.triageResult;
+  let text = `${r.title}. ${r.message}. `;
+  if (r.red_flags && r.red_flags.length > 0) {
+    text += `Important observations: ${r.red_flags.join('. ')}. `;
+  }
+  if (r.possible_conditions && r.possible_conditions.length > 0) {
+    text += `Possible overlapping patterns: ${r.possible_conditions.map(c => c.name).join(', ')}.`;
+  }
+  speakText(text);
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// DOCTOR VISIT SUMMARY & QR CODE
+// ═══════════════════════════════════════════════════════════════════
+
+async function generateSummary() {
+  const section = document.getElementById('summary-section');
+  const box = document.getElementById('summary-text');
+  section.style.display = 'block';
+  box.textContent = 'Generating summary and QR code…';
+
+  try {
+    const res = await fetch('/api/summary', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        triage_input:  state.triageInput,
+        triage_result: state.triageResult,
+      }),
+    });
+    const data = await res.json();
+    box.textContent = data.summary;
+
+    // Render QR Code if generated
+    let qrHtml = '';
+    if (data.qr_base64) {
+      qrHtml = `
+        <div class="qr-container fade-in">
+          <div class="qr-title">📱 Scan QR Code to Share with Doctor</div>
+          <p class="qr-sub">Scan this code using any smartphone camera or QR reader to instantly load your symptom summary.</p>
+          <img src="data:image/png;base64,${data.qr_base64}" alt="Doctor Summary QR Code" class="qr-img">
+          <span style="font-size:0.7rem;color:var(--text-muted);">Encodes full summary text · Local transfer</span>
+        </div>
+      `;
+    }
+
+    // Insert QR HTML after summary box
+    let existingQr = document.getElementById('summary-qr-wrap');
+    if (!existingQr) {
+      existingQr = document.createElement('div');
+      existingQr.id = 'summary-qr-wrap';
+      box.parentNode.appendChild(existingQr);
+    }
+    existingQr.innerHTML = qrHtml;
+
+    section.scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    box.textContent = 'Error generating summary: ' + err.message;
+  }
+}
+
+function copySummary() {
+  const text = document.getElementById('summary-text').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Summary copied!'));
+}
+
+function downloadSummary() {
+  const text = document.getElementById('summary-text').textContent;
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'HealthGuide_Summary.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Summary downloaded!');
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════════
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 2000);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// VOICE INPUT (WEB SPEECH API)
+// ═══════════════════════════════════════════════════════════════════
+
+(function initVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const searchMicBtn = document.getElementById('search-mic-btn');
+  const customMicBtn = document.getElementById('custom-mic-btn');
+
+  if (!SpeechRecognition) {
+    if (searchMicBtn) searchMicBtn.style.display = 'none';
+    if (customMicBtn) customMicBtn.style.display = 'none';
+    console.warn('Web Speech API is not supported in this browser.');
+    return;
+  }
+
+  let activeRecognition = null;
+  let activeTargetId = null;
+
+  function setupMicButton(btnId, inputId, indicatorId) {
+    const btn = document.getElementById(btnId);
+    const input = document.getElementById(inputId);
+    const indicator = document.getElementById(indicatorId);
+
+    if (!btn || !input) return;
+
+    btn.addEventListener('click', () => {
+      // If already recording on this field, stop
+      if (activeRecognition && activeTargetId === inputId) {
+        activeRecognition.stop();
+        return;
+      }
+
+      // If recording on another field, stop that one first
+      if (activeRecognition) {
+        activeRecognition.stop();
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        activeRecognition = recognition;
+        activeTargetId = inputId;
+        btn.classList.add('recording');
+        btn.innerHTML = '🔴';
+        if (indicator) indicator.classList.add('active');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript) {
+          input.value = transcript;
+          // Trigger input event so live search filters immediately
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          showToast('Recognized: "' + transcript + '"');
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event.error);
+        if (event.error === 'not-allowed') {
+          showToast('Microphone permission denied.');
+        } else if (event.error !== 'no-speech') {
+          showToast('Voice input error: ' + event.error);
+        }
+      };
+
+      recognition.onend = () => {
+        activeRecognition = null;
+        activeTargetId = null;
+        btn.classList.remove('recording');
+        btn.innerHTML = '🎙️';
+        if (indicator) indicator.classList.remove('active');
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        console.error('Failed to start recognition:', e);
+      }
+    });
+  }
+
+  setupMicButton('search-mic-btn', 'symptom-search', 'search-listening');
+  setupMicButton('custom-mic-btn', 'custom-symptom', 'custom-listening');
+})();
+</script>
+
+</body>
+</html>

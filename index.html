@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthGuide — Transparent Symptom Triage &amp; Guidance</title>
+  <meta name="description" content="HealthGuide helps you organize symptoms, recognize warning signs, and communicate clearly with healthcare professionals.">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/theme.js"></script>
+</head>
+<body>
+
+  <!-- Ambient Background Glow Mesh -->
+  <div class="ambient-glow">
+    <div class="glow-orb-1"></div>
+    <div class="glow-orb-2"></div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="container">
+      <a href="/" class="nav-logo">
+        <span class="icon">🩺</span> HealthGuide
+      </a>
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <button type="button" class="theme-toggle-btn" id="theme-toggle">🌙 Dark</button>
+        <span class="nav-disclaimer">Not a diagnostic tool</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <div class="container">
+    <section class="hero fade-in">
+      <div class="hero-badge">✨ 100% Rule-Based · AI-Free Safety Engine</div>
+      <br>
+      <span class="hero-icon">🩺</span>
+      <h1>Health<span class="gradient-text">Guide</span></h1>
+      <p class="subtitle">
+        Organize your symptoms. Recognize warning signs safely.
+        Communicate clearly and effectively with your doctor.
+      </p>
+      <a href="/check" class="hero-btn-glow" id="start-btn">
+        ✨ Start Symptom Check <span style="font-size:1.2rem;">→</span>
+      </a>
+    </section>
+
+    <!-- Stats & Trust Bar -->
+    <div class="stats-bar fade-in">
+      <div class="stat-pill">
+        <span class="num">51+</span> Symptoms Covered
+      </div>
+      <div class="stat-pill">
+        <span class="num">0</span> AI Hallucinations
+      </div>
+      <div class="stat-pill">
+        <span class="num">🎙️</span> Voice &amp; Dictation
+      </div>
+      <div class="stat-pill">
+        <span class="num">📄</span> Doctor Export
+      </div>
+    </div>
+
+    <!-- Feature Cards Grid -->
+    <div class="features fade-in">
+      <div class="feature-card">
+        <div class="feat-icon-wrap">📋</div>
+        <h3>Select Symptoms</h3>
+        <p>Choose from 51+ symptoms, search live, or speak using voice recognition</p>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon-wrap">🎙️</div>
+        <h3>Audio Dictation</h3>
+        <p>Listen to questions read aloud clearly with optional auto-read feature</p>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon-wrap">🚦</div>
+        <h3>Gentle Triage</h3>
+        <p>Transparent rules categorize symptoms safely (GREEN 🌿, ORANGE 🩺, RED 🏥)</p>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon-wrap">📄</div>
+        <h3>Doctor Summary</h3>
+        <p>Generate a structured, doctor-ready symptom report to copy or download</p>
+      </div>
+    </div>
+
+    <!-- Indian Emergency Hotlines -->
+    <div class="emergency-card fade-in">
+      <h3>🚑 Indian Emergency Helplines (Quick Direct Call)</h3>
+      <p>If you or someone around you requires immediate emergency medical care, call an official helpline directly:</p>
+      <div class="emergency-grid">
+        <a href="tel:108" class="emergency-btn">
+          <span class="number">108</span>
+          <span class="label">Disaster &amp; Medical Response</span>
+        </a>
+        <a href="tel:102" class="emergency-btn">
+          <span class="number">102</span>
+          <span class="label">Free Patient Transport</span>
+        </a>
+        <a href="tel:112" class="emergency-btn">
+          <span class="number">112</span>
+          <span class="label">National Emergency Helpline</span>
+        </a>
+        <a href="tel:104" class="emergency-btn">
+          <span class="number">104</span>
+          <span class="label">Health Advisory Service</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+      ⚕️ This tool provides general health information and symptom urgency guidance.
+      It does <strong>not</strong> diagnose medical conditions or replace a qualified healthcare professional.
+    </div>
+
+    <div class="disclaimer-footer">
+      HealthGuide operates on 100% transparent, deterministic rule logic — no AI, no machine learning.<br>
+      Always consult a qualified healthcare professional for medical advice.
+    </div>
+  </div>
+
+</body>
+</html>
